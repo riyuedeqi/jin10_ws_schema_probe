@@ -11,7 +11,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from telegram_channel_monitor import format_message, is_promo_only  # noqa: E402
+from services.telegram_preview import format_message, is_promo_only  # noqa: E402
 
 ACTION_POST = """【熬鹰币安实盘】
 

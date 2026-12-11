@@ -23,10 +23,10 @@ from services.telegram_preview import (
     HtmlFetchError,
     channel_title,
     fetch_channel_html,
+    format_message,
     is_promo_only,
     parse_messages,
 )
-from services.aoying_format import format_message
 
 _last_alert_at = 0.0
 

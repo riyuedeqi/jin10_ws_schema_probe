@@ -75,7 +75,7 @@ def build_user_prompt(news: NewsImpactInput) -> str:
     ])
 
 
-def _parse_json_tolerant(text: str) -> dict[str, Any]:
+def parse_json_tolerant(text: str) -> dict[str, Any]:
     stripped = text.strip()
     fenced = re.search(r"```(?:json)?\s*(.*?)```", stripped, flags=re.IGNORECASE | re.DOTALL)
     if fenced:
@@ -105,7 +105,7 @@ def _normalize_asset(value: Any) -> dict[str, str]:
     return {"impact": impact_raw, "impact_label": label, "reason": reason or "无明显影响"}
 
 
-def _normalize_impact_payload(payload: dict[str, Any]) -> dict[str, Any]:
+def normalize_impact_payload(payload: dict[str, Any]) -> dict[str, Any]:
     return {
         "btc": _normalize_asset(payload.get("btc")),
         "gold": _normalize_asset(payload.get("gold") or payload.get("黄金") or payload.get("xauusd")),
@@ -129,7 +129,7 @@ def classify_news_impact(news: NewsImpactInput) -> dict[str, Any]:
                 temperature=0,
                 max_tokens=config.DEEPSEEK_MAX_TOKENS,
             )
-            return _normalize_impact_payload(_parse_json_tolerant(content))
+            return normalize_impact_payload(parse_json_tolerant(content))
         except Exception as exc:
             last_exc = exc
             if attempt == 0:

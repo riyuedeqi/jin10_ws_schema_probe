@@ -7,7 +7,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from services.news_filter.pipeline import evaluate_optimized_news, build_push_text  # noqa: E402
 from services.news_filter.rules import build_dedupe_key  # noqa: E402
-from services.news_impact import format_impact_for_push, _normalize_impact_payload as normalize_impact_payload, _parse_json_tolerant as parse_json_tolerant  # noqa: E402
+from services.news_impact import format_impact_for_push, normalize_impact_payload, parse_json_tolerant  # noqa: E402
 
 
 def flash(content: str) -> dict:

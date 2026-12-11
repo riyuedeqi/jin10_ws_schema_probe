@@ -1,7 +1,4 @@
-"""Telegram 频道预览页抓取与解析（t.me/s/<channel>）。
-
-不含监控循环，可被 telegram_monitor.py 和 aoying_query.py 共用。
-"""
+"""Telegram 频道预览页抓取、解析与消息格式化。"""
 from __future__ import annotations
 
 import gzip
@@ -149,3 +146,70 @@ def is_promo_only(text: str) -> bool:
     has_snapshot = any(marker in ln for ln in lines for marker in SNAPSHOT_MARKERS)
     has_detail = any(ln.startswith("【") for ln in lines)
     return not (has_trade or has_snapshot or has_detail)
+
+
+def _pick_action(lines: list[str]) -> str:
+    for verb in TRADE_ACTION_VERBS:
+        for line in lines:
+            if verb in line and not _is_promo(line):
+                return line
+    if any(marker in line for line in lines for marker in SNAPSHOT_MARKERS):
+        return "📋 持仓快照"
+    for line in lines:
+        if line.startswith(("📈", "📉", "🔻", "🔺", "✅", "⚠️", "💰", "🟢", "🔴")):
+            return line
+    return lines[1] if len(lines) > 1 else lines[0]
+
+
+def format_message(msg: dict[str, Any], channel_title_str: str) -> str:
+    """把频道原文压成适合 QQ 显示的短消息。"""
+    lines = [line for line in [ln.strip() for ln in msg["text"].splitlines() if ln.strip()] if not _is_promo(line)]
+    if not lines:
+        return msg["text"][:500]
+
+    action = _pick_action(lines)
+    detail: list[str] = []
+    positions: list[str] = []
+    in_positions = False
+    symbol = ""
+
+    for line in lines:
+        if line.startswith("当前持仓") or any(marker in line for marker in SNAPSHOT_MARKERS):
+            in_positions = True
+            continue
+        if not in_positions:
+            if re.match(r"^【[^】]*(实盘|监控)[^】]*】$", line):
+                continue
+            if line.startswith("【") or "北京时间" in line:
+                detail.append(line)
+            continue
+        if re.match(r"^[A-Z0-9]{2,}\s*(永续)?\s*·", line) and "【" not in line:
+            symbol = line
+            continue
+        if "【持仓量】" in line:
+            amount = re.sub(r"^【持仓量】\s*", "", line)
+            positions.append(f"{symbol + '  ' if symbol else ''}{amount}")
+            symbol = ""
+            continue
+        if "【浮动收益】" in line and positions:
+            pnl = re.search(r"【浮动收益】\s*([+\-0-9,.]+\s*USDT[^【]*)", line)
+            if pnl:
+                positions[-1] = f"{positions[-1]}  浮盈 {pnl.group(1).strip()}"
+            if len(positions) >= 8:
+                break
+
+    display_name = config.TELEGRAM_DISPLAY_NAME
+    head = f"【{display_name}】{action}" if action else f"【{display_name}】"
+    text = head
+    if detail:
+        text += "\n" + "\n".join(detail[:8])
+    if positions:
+        count = re.search(r"当前持仓\s*·\s*(\d+)\s*个", msg["text"]) or re.search(
+            r"【持仓数量】\s*·?\s*(\d+)", msg["text"]
+        )
+        total = count.group(1) if count else str(len(positions))
+        text += f"\n—— 当前持仓 {total} 个 ——\n" + "\n".join(positions)
+
+    if len(text) > 900:
+        text = text[:900].rstrip() + "\n…(已截断)"
+    return text
