@@ -1,0 +1,18 @@
+[Unit]
+Description=Binance lead trader position monitor to QQ group
+After=network-online.target mihomo.service snowluma.service
+Wants=network-online.target
+Requires=mihomo.service
+
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/home/ubuntu/jin10_ws_schema_probe
+ExecStart=/home/ubuntu/jin10_ws_schema_probe/.venv/bin/python /home/ubuntu/jin10_ws_schema_probe/binance_lead_tracker.py
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

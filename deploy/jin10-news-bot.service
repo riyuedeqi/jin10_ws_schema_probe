@@ -1,0 +1,20 @@
+[Unit]
+Description=Jin10 flash news -> QQ group push (REST polling)
+Documentation=https://github.com/riyuedeqi/jin10_ws_schema_probe
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ubuntu
+Group=ubuntu
+WorkingDirectory=/home/ubuntu/jin10_ws_schema_probe
+ExecStart=/home/ubuntu/jin10_ws_schema_probe/.venv/bin/python /home/ubuntu/jin10_ws_schema_probe/probe_rest.py
+Restart=always
+RestartSec=5
+Environment=PYTHONUNBUFFERED=1
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
