@@ -5,410 +5,165 @@ import html
 import json
 import re
 import string
+import time
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+import yaml
+
 from config import FILTER_AUDIT_LOG_PATH, SENT_DEDUPE_KEYS_PATH
+
+
+_KEYWORDS_PATH = Path(__file__).resolve().parent / "config" / "keywords.yml"
+_KEYWORDS_LOCAL_PATH = Path(__file__).resolve().parent / "config" / "keywords.local.yml"
+_RELOAD_INTERVAL_SECONDS = 60
+
+
+class KeywordConfig:
+    """从 config/keywords.yml 读取关键词，每 60 秒按文件修改时间自动重载。"""
+
+    def __init__(self) -> None:
+        self._data: dict = {}
+        self._checked_at: float = 0.0
+        self._file_mtime: float = 0.0
+        self._load()
+
+    def _get_mtime(self) -> float:
+        t = 0.0
+        for path in (_KEYWORDS_PATH, _KEYWORDS_LOCAL_PATH):
+            try:
+                t = max(t, path.stat().st_mtime)
+            except FileNotFoundError:
+                pass
+        return t
+
+    def _load(self) -> None:
+        data: dict = {}
+        if _KEYWORDS_PATH.exists():
+            try:
+                data = yaml.safe_load(_KEYWORDS_PATH.read_text(encoding="utf-8")) or {}
+            except Exception as exc:
+                print(f"[KEYWORDS] failed to load {_KEYWORDS_PATH}: {exc}", flush=True)
+        if _KEYWORDS_LOCAL_PATH.exists():
+            try:
+                override = yaml.safe_load(_KEYWORDS_LOCAL_PATH.read_text(encoding="utf-8")) or {}
+                if isinstance(override, dict):
+                    data.update(override)
+            except Exception as exc:
+                print(f"[KEYWORDS] failed to load local override: {exc}", flush=True)
+        self._data = data
+        self._file_mtime = self._get_mtime()
+        self._checked_at = time.monotonic()
+
+    def _maybe_reload(self) -> None:
+        now = time.monotonic()
+        if now - self._checked_at < _RELOAD_INTERVAL_SECONDS:
+            return
+        mtime = self._get_mtime()
+        self._checked_at = now
+        if mtime > self._file_mtime:
+            self._load()
+            print(f"[KEYWORDS] reloaded from {_KEYWORDS_PATH}", flush=True)
+
+    def terms(self, key: str) -> tuple[str, ...]:
+        self._maybe_reload()
+        value = self._data.get(key)
+        if isinstance(value, list):
+            return tuple(str(v) for v in value)
+        return ()
+
+    def score_group_keywords(self, group_name: str) -> tuple[str, ...]:
+        self._maybe_reload()
+        groups = self._data.get("score_groups", {})
+        group = groups.get(group_name, {})
+        kws = group.get("keywords", [])
+        return tuple(str(k) for k in kws) if isinstance(kws, list) else ()
+
+    def score_group_points(self, group_name: str) -> int:
+        self._maybe_reload()
+        groups = self._data.get("score_groups", {})
+        return int(groups.get(group_name, {}).get("points", 0))
+
+
+KEYWORD_CONFIG = KeywordConfig()
 
 
 PUSH_THRESHOLD = 6
 
 QUALITY_SKIP_TYPES = {"vip", "ad", "promotion", "notice"}
-QUALITY_SKIP_TERMS = [
-    "金十VIP",
-    "开通VIP",
-    "会员专享",
-    "会员内容",
-    "付费内容",
-    "订阅后查看",
-    "点击查看",
-    "查看详情",
-    "下载金十",
-    "打开APP",
-    "立即开通",
-    "限时优惠",
-    "广告",
-    "推广",
-    "金十期货",
-    "研报",
-    "Live分析",
-    "正在直播",
-    "点击阅读",
-    "点击进入直播间",
-]
+QUALITY_SKIP_TERMS = KEYWORD_CONFIG.terms("quality_skip_terms")
+LOW_VALUE_SKIP_TERMS = KEYWORD_CONFIG.terms("low_value_skip_terms")
 
-LOW_VALUE_SKIP_TERMS = [
-    "金十数据整理：每日",
-    "金十数据整理：昨日今晨重要新闻汇总",
-    "金十数据整理：欧盘美盘重要新闻汇总",
-    "金十数据整理：中东局势跟踪",
-    "金十数据整理：周日重要消息汇总",
-    "金十数据整理：周末重要消息汇总",
-    "金十数据整理：每日债券市场要闻速递",
-    "金十数据整理：俄乌冲突最新24小时局势跟踪",
-    "每日美股市场要闻速递",
-    "每日债券市场要闻速递",
-    "今日重点关注的财经数据与事件",
-    "本周重要事件与数据预告",
-    "下周重要事件与数据预告",
-    "周日重要消息汇总",
-    "周末重要消息汇总",
-    "一周热榜精选",
-    "市场要闻速递",
-    "重要新闻汇总",
-    "过去24小时都忙了什么",
-    "欧洲央行管委",
-]
+US_MACRO_CONTEXT_TERMS = KEYWORD_CONFIG.terms("us_macro_context_terms")
+US_SPECIFIC_MACRO_TERMS = KEYWORD_CONFIG.terms("us_specific_macro_terms")
+MIDDLE_EAST_CONTEXT_TERMS = KEYWORD_CONFIG.terms("middle_east_context_terms")
+MIDDLE_EAST_CORE_TERMS = KEYWORD_CONFIG.terms("middle_east_core_terms")
+MIDDLE_EAST_EVENT_TERMS = KEYWORD_CONFIG.terms("middle_east_event_terms")
+MIDDLE_EAST_REGION_TERMS = KEYWORD_CONFIG.terms("middle_east_region_terms")
+SANCTION_CONTEXT_TERMS = KEYWORD_CONFIG.terms("sanction_context_terms")
+FOREIGN_MACRO_EXCLUSION_TERMS = KEYWORD_CONFIG.terms("foreign_macro_exclusion_terms")
+FOREIGN_MACRO_STRICT_EXCLUSION_TERMS = KEYWORD_CONFIG.terms("foreign_macro_strict_exclusion_terms")
+MARKET_TRANSMISSION_TERMS = KEYWORD_CONFIG.terms("market_transmission_terms")
+LOCAL_MIDDLE_EAST_REPORT_TERMS = KEYWORD_CONFIG.terms("local_middle_east_report_terms")
+LOCAL_MIDDLE_EAST_EVENT_TERMS = KEYWORD_CONFIG.terms("local_middle_east_event_terms")
+COMMODITY_COMMENTARY_SOURCE_TERMS = KEYWORD_CONFIG.terms("commodity_commentary_source_terms")
+COMMODITY_COMMENTARY_TERMS = KEYWORD_CONFIG.terms("commodity_commentary_terms")
+HOUSING_CREDIT_TERMS = KEYWORD_CONFIG.terms("housing_credit_terms")
+HOUSING_CREDIT_SOURCE_TERMS = KEYWORD_CONFIG.terms("housing_credit_source_terms")
+HOUSING_CREDIT_DIRECT_MARKET_TERMS = KEYWORD_CONFIG.terms("housing_credit_direct_market_terms")
+COMPANY_SPECIFIC_TERMS = KEYWORD_CONFIG.terms("company_specific_terms")
+COMPANY_SPECIFIC_STRONG_TERMS = KEYWORD_CONFIG.terms("company_specific_strong_terms")
+COMPANY_MARKET_RELEVANT_TERMS = KEYWORD_CONFIG.terms("company_market_relevant_terms")
+FED_LOW_INFORMATION_TERMS = KEYWORD_CONFIG.terms("fed_low_information_terms")
+FED_STRONG_TERMS = KEYWORD_CONFIG.terms("fed_strong_terms")
 
-SCORE_GROUPS: tuple[tuple[str, int, tuple[str, ...]], ...] = (
-    (
-        "crypto_direct",
-        10,
-        (
-            "比特币",
-            "BTC",
-            "以太坊",
-            "ETH",
-            "加密货币",
-            "稳定币",
-            "币安",
-            "Binance",
-            "Coinbase",
-            "OKX",
-            "加密 ETF",
-            "加密ETF",
-            "比特币ETF",
-            "以太坊ETF",
-        ),
-    ),
-    ("trump", 6, ("特朗普", "Trump", "美国总统")),
-    (
-        "middle_east_risk",
-        7,
-        (
-            "伊朗",
-            "美伊",
-            "以色列",
-            "霍尔木兹",
-            "中东",
-            "黎巴嫩",
-            "真主党",
-            "加沙",
-            "哈马斯",
-            "冲突",
-            "空袭",
-            "导弹",
-            "袭击",
-            "打击",
-            "火箭弹",
-            "无人机",
-            "军事行动",
-            "撤离",
-            "疏散令",
-            "战火",
-            "停火",
-            "核协议",
-            "制裁",
-        ),
-    ),
-    (
-        "us_macro",
-        8,
-        ("美联储", "鲍威尔", "降息", "加息", "利率", "FOMC", "CPI", "PCE", "非农", "失业率", "通胀"),
-    ),
-    (
-        "market_proxy",
-        5,
-        ("美债", "国债收益率", "美元指数", "纳指", "标普", "美股期货", "黄金", "原油", "WTI", "布伦特"),
-    ),
-)
 
-US_MACRO_CONTEXT_TERMS = (
-    "美国",
-    "美联储",
-    "FOMC",
-    "鲍威尔",
-    "美元",
-    "美债",
-    "纳指",
-    "标普",
-    "美股",
-    "CME",
-)
-US_SPECIFIC_MACRO_TERMS = ("美联储", "鲍威尔", "FOMC", "非农")
-MIDDLE_EAST_CONTEXT_TERMS = ("战争", "冲突", "空袭", "导弹", "停火", "核协议", "制裁", "袭击", "封锁", "霍尔木兹")
-MIDDLE_EAST_CORE_TERMS = ("伊朗", "美伊", "以色列", "霍尔木兹")
-MIDDLE_EAST_EVENT_TERMS = ("战争", "冲突", "空袭", "导弹", "停火", "核协议", "袭击", "封锁")
-MIDDLE_EAST_REGION_TERMS = ("中东", "黎巴嫩", "真主党", "哈马斯", "加沙", "胡塞", "红海")
-SANCTION_CONTEXT_TERMS = (
-    "伊朗",
-    "美伊",
-    "以色列",
-    "中东",
-    "霍尔木兹",
-    "特朗普",
-    "美国总统",
-    "加密货币",
-    "稳定币",
-    "币安",
-    "Binance",
-    "Coinbase",
-    "OKX",
-)
-FOREIGN_MACRO_EXCLUSION_TERMS = (
-    "欧洲央行",
-    "日本央行",
-    "英国央行",
-    "加拿大央行",
-    "澳洲联储",
-    "新西兰联储",
-    "瑞士央行",
-    "匈牙利央行",
-    "法国",
-    "德国",
-    "英国",
-    "日本",
-    "匈牙利",
-)
-FOREIGN_MACRO_STRICT_EXCLUSION_TERMS = (
-    "欧洲央行",
-    "日本央行",
-    "英国央行",
-    "加拿大央行",
-    "澳洲联储",
-    "新西兰联储",
-    "瑞士央行",
-    "瑞典央行",
-    "匈牙利央行",
-    "澳大利亚",
-    "欧元区",
-    "瑞典",
-)
-MARKET_TRANSMISSION_TERMS = (
-    "美联储",
-    "鲍威尔",
-    "FOMC",
-    "美国CPI",
-    "非农",
-    "美元",
-    "美债",
-    "国债收益率",
-    "美股",
-    "纳指",
-    "标普",
-    "黄金",
-    "原油",
-    "油价",
-    "WTI",
-    "布伦特",
-    "霍尔木兹",
-)
-LOCAL_MIDDLE_EAST_REPORT_TERMS = ("黎巴嫩", "黎以", "真主党", "加沙", "哈马斯", "以色列", "以军", "贝鲁特")
-LOCAL_MIDDLE_EAST_EVENT_TERMS = (
-    "袭击",
-    "打击",
-    "火箭弹",
-    "无人机",
-    "军事行动",
-    "撤离",
-    "疏散令",
-    "战火",
-    "冲突",
-    "停火",
-)
-TRUMP_MARKET_OR_POLICY_TERMS = MARKET_TRANSMISSION_TERMS + (
-    "关税",
-    "贸易",
-    "制裁",
-    "预算",
-    "债务",
-    "赤字",
-    "税改",
-    "加密",
-    "比特币",
-    "稳定币",
-    "伊朗",
-    "美伊",
-    "以色列",
-    "霍尔木兹",
-)
-TRUMP_LOW_VALUE_TERMS = (
-    "肯尼迪中心",
-    "北约",
-    "移民",
-    "庇护申请",
-    "证券欺诈",
-    "点赞视频",
-    "更名",
-    "表演艺术中心",
-    "纸币",
-)
-TRUMP_LOW_VALUE_RUSSIA_TERMS = ("俄罗斯", "俄新社", "俄方", "克里姆林宫")
-TRUMP_LOW_VALUE_CONTACT_TERMS = (
-    "特使",
-    "女婿",
-    "库什纳",
-    "威特科夫",
-    "接触",
-    "会见",
-    "会晤",
-    "通话",
-    "将与",
-)
-COMMODITY_COMMENTARY_SOURCE_TERMS = (
-    "世界黄金协会",
-    "黄金协会",
-    "分析师",
-    "机构",
-    "报告",
-)
-COMMODITY_COMMENTARY_TERMS = (
-    "实物市场",
-    "黄金ETF",
-    "资金流入",
-    "资金流出",
-    "贴水",
-    "抛售迹象",
-    "疲弱表现",
-    "延续疲弱",
-    "或延续",
-    "可能来自",
-    "市场焦点",
-    "通胀预期",
-    "债券收益率走势",
-)
+def _us_macro_context_terms() -> tuple[str, ...]:
+    """每次调用时从 KEYWORD_CONFIG 读取，支持热加载。"""
+    return KEYWORD_CONFIG.terms("us_macro_context_terms")
 
-HOUSING_CREDIT_TERMS = (
-    "抵押贷款",
-    "房贷",
-    "住房贷款",
-    "购房贷款",
-    "房价",
-    "房地产市场",
-    "新屋销售",
-    "成屋销售",
-    "房利美",
-    "房地美",
-    "Freddie Mac",
-    "Fannie Mae",
-    "MBA30年期固定抵押贷款利率",
-    "MBA 30年期固定抵押贷款利率",
-)
-HOUSING_CREDIT_SOURCE_TERMS = (
-    "房利美",
-    "房地美",
-    "Redfin",
-    "全美地产经纪商协会",
-    "美国全国房地产经纪人协会",
-)
-HOUSING_CREDIT_DIRECT_MARKET_TERMS = (
-    "美联储",
-    "鲍威尔",
-    "FOMC",
-    "CPI",
-    "PCE",
-    "非农",
-    "失业率",
-    "美元",
-    "美债",
-    "国债收益率",
-    "纳指",
-    "标普",
-    "美股期货",
-    "黄金",
-    "原油",
-    "WTI",
-    "布伦特",
-    "霍尔木兹",
-)
 
-COMPANY_SPECIFIC_TERMS = (
-    "股份",
-    "公司",
-    "公告",
-    "互动平台",
-    "股价",
-    "涨停",
-    "A股",
-    "港股",
-    "IPO",
-    "财报",
-    "净利润",
-    "董事会",
-    "控股子公司",
-    "生产经营",
-    "采购合同",
-    "客户订单",
-    "业务营收",
-)
-COMPANY_SPECIFIC_STRONG_TERMS = (
-    "股份",
-    "互动平台",
-    "股价",
-    "涨停",
-    "A股",
-    "港股",
-    "IPO",
-    "财报",
-    "净利润",
-    "董事会",
-    "控股子公司",
-    "生产经营",
-    "采购合同",
-    "客户订单",
-    "业务营收",
-)
-COMPANY_MARKET_RELEVANT_TERMS = (
-    "加密货币",
-    "稳定币",
-    "比特币",
-    "BTC",
-    "以太坊",
-    "ETH",
-    "黄金",
-    "美元",
-    "美债",
-    "国债收益率",
-    "美联储",
-    "CPI",
-    "PCE",
-    "非农",
-    "霍尔木兹",
-    "原油",
-    "油价",
-)
-FED_LOW_INFORMATION_TERMS = (
-    "尚未发现",
-    "尚未看到",
-    "不知道",
-    "很难说",
-    "不确定性非常高",
-    "政策处于良好状态",
-    "已做好双向应对准备",
-    "当前提供前瞻指引可能会产生误导",
-    "拭目以待",
-    "没有评论",
-    "拒绝置评",
-)
-FED_STRONG_TERMS = (
-    "降息",
-    "加息",
-    "提高利率",
-    "下调利率",
-    "通胀",
-    "就业",
-    "劳动力市场",
-    "PCE",
-    "CPI",
-    "非农",
-    "点阵图",
-    "利率路径",
-    "国债收益率",
-    "美元",
-    "美债",
-)
+def _us_specific_macro_terms() -> tuple[str, ...]:
+    """每次调用时从 KEYWORD_CONFIG 读取，支持热加载。"""
+    return KEYWORD_CONFIG.terms("us_specific_macro_terms")
+
+
+def _market_transmission_terms() -> tuple[str, ...]:
+    """每次调用时从 KEYWORD_CONFIG 读取，支持热加载。"""
+    return KEYWORD_CONFIG.terms("market_transmission_terms")
+
+
+def _local_middle_east_report_terms() -> tuple[str, ...]:
+    """每次调用时从 KEYWORD_CONFIG 读取，支持热加载。"""
+    return KEYWORD_CONFIG.terms("local_middle_east_report_terms")
+
+
+def _trump_market_or_policy_terms() -> tuple[str, ...]:
+    return _market_transmission_terms() + KEYWORD_CONFIG.terms("trump_market_or_policy_extra_terms")
+
+
+def _build_score_groups() -> tuple[tuple[str, int, tuple[str, ...]], ...]:
+    """每次调用时从 KEYWORD_CONFIG 读取，支持热加载。"""
+    group_names = [
+        ("crypto_direct", "crypto_direct"),
+        ("crypto_policy", "crypto_policy"),
+        ("trump", "trump"),
+        ("middle_east_risk", "middle_east_risk"),
+        ("us_macro", "us_macro"),
+        ("market_proxy", "market_proxy"),
+    ]
+    return tuple(
+        (name, KEYWORD_CONFIG.score_group_points(key), KEYWORD_CONFIG.score_group_keywords(key))
+        for name, key in group_names
+    )
+
+
+TRUMP_MARKET_OR_POLICY_TERMS = _trump_market_or_policy_terms()
+TRUMP_LOW_VALUE_TERMS = KEYWORD_CONFIG.terms("trump_low_value_terms")
+TRUMP_LOW_VALUE_RUSSIA_TERMS = KEYWORD_CONFIG.terms("trump_low_value_russia_terms")
+TRUMP_LOW_VALUE_CONTACT_TERMS = KEYWORD_CONFIG.terms("trump_low_value_contact_terms")
 
 IGNORED_TEXT_KEYS = {
     "id",
@@ -624,14 +379,14 @@ def low_value_score_skip_reason(text: str, reasons: list[str]) -> str:
             and not is_local_middle_east_report(text)
         ):
             return "low_value_foreign_macro_context"
-        if find_hits(text, ("中东",)) and not find_hits(text, MARKET_TRANSMISSION_TERMS + LOCAL_MIDDLE_EAST_REPORT_TERMS):
+        if find_hits(text, ("中东",)) and not find_hits(text, _market_transmission_terms() + _local_middle_east_report_terms()):
             return "low_value_middle_east_background"
 
     return ""
 
 
 def is_local_middle_east_report(text: str) -> bool:
-    return bool(find_hits(text, LOCAL_MIDDLE_EAST_REPORT_TERMS) and find_hits(text, LOCAL_MIDDLE_EAST_EVENT_TERMS))
+    return bool(find_hits(text, _local_middle_east_report_terms()) and find_hits(text, LOCAL_MIDDLE_EAST_EVENT_TERMS))
 
 
 def is_low_value_commodity_commentary(text: str) -> bool:
@@ -655,7 +410,7 @@ def is_low_value_trump_only(text: str, labels: list[str]) -> bool:
         return False
     if any(label in labels for label in ("crypto_direct", "middle_east_risk", "us_macro", "market_proxy")):
         return False
-    return bool(find_hits(text, TRUMP_LOW_VALUE_TERMS) or not find_hits(text, TRUMP_MARKET_OR_POLICY_TERMS))
+    return bool(find_hits(text, TRUMP_LOW_VALUE_TERMS) or not find_hits(text, _trump_market_or_policy_terms()))
 
 
 def is_company_keyword_false_positive(text: str, labels: list[str]) -> bool:
@@ -703,18 +458,18 @@ def build_dedupe_key(text: str) -> str:
 
 
 def should_count_us_macro(text: str, hits: list[str]) -> bool:
-    if any(hit in US_SPECIFIC_MACRO_TERMS for hit in hits):
+    if any(hit in _us_specific_macro_terms() for hit in hits):
         return True
-    if not find_hits(text, US_MACRO_CONTEXT_TERMS):
+    if not find_hits(text, _us_macro_context_terms()):
         return False
-    if find_hits(text, FOREIGN_MACRO_EXCLUSION_TERMS) and not find_hits(text, ("美国", "美联储", "FOMC", "鲍威尔")):
+    if find_hits(text, FOREIGN_MACRO_EXCLUSION_TERMS) and not find_hits(text, ("美国", "美联储", "FOMC", "沃勒", "Waller")):
         return False
     return True
 
 
 def should_count_trump(text: str) -> bool:
     if find_hits(text, TRUMP_LOW_VALUE_RUSSIA_TERMS) and find_hits(text, TRUMP_LOW_VALUE_CONTACT_TERMS):
-        return bool(find_hits(text, TRUMP_MARKET_OR_POLICY_TERMS))
+        return bool(find_hits(text, _trump_market_or_policy_terms()))
     return True
 
 
@@ -725,6 +480,8 @@ def should_count_middle_east(text: str, hits: list[str]) -> bool:
         return bool(find_hits(text, SANCTION_CONTEXT_TERMS))
     if hits == ["中东"]:
         return bool(find_hits(text, MIDDLE_EAST_CONTEXT_TERMS))
+    if hits == ["以色列"]:
+        return bool(find_hits(text, MIDDLE_EAST_CONTEXT_TERMS) or is_local_middle_east_report(text))
     if any(hit in MIDDLE_EAST_CORE_TERMS for hit in hits):
         return True
     if is_local_middle_east_report(text):
@@ -738,7 +495,7 @@ def score_text(text: str) -> tuple[int, list[str], list[str]]:
     score = 0
     reasons: list[str] = []
     matched_keywords: list[str] = []
-    for label, points, keywords in SCORE_GROUPS:
+    for label, points, keywords in _build_score_groups():
         hits = find_hits(text, keywords)
         if hits:
             if label == "trump" and not should_count_trump(text):

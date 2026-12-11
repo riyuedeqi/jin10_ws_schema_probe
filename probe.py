@@ -31,6 +31,10 @@ from qq_pusher import post_onebot, summarize_body
 
 SUBSCRIBE_MESSAGE = {"type": "subscribe", "channels": ["flash"]}
 
+# 进程内去重缓存，启动时从文件加载，推送后同步更新
+_sent_dedupe_keys: set[str] = set()
+_sent_news_ids: set[str] = set()
+
 stop_requested = False
 active_ws: WebSocketApp | None = None
 
@@ -198,9 +202,9 @@ def handle_message(receive_time: str, msg: dict[str, Any]) -> None:
     dedupe_key = str(evaluation.get("dedupe_key") or "")
     news_id = message_id(msg)
 
-    if evaluation.get("decision") == "push" and dedupe_key in load_sent_dedupe_keys():
+    if evaluation.get("decision") == "push" and dedupe_key in _sent_dedupe_keys:
         evaluation = {**evaluation, "decision": "skip", "skip_reason": "duplicate_dedupe_key"}
-    if evaluation.get("decision") == "push" and news_id and news_id in load_sent_news_ids():
+    if evaluation.get("decision") == "push" and news_id and news_id in _sent_news_ids:
         evaluation = {**evaluation, "decision": "skip", "skip_reason": "duplicate_news_id"}
 
     if config.AUDIT_LOG_ENABLED:
@@ -214,6 +218,9 @@ def handle_message(receive_time: str, msg: dict[str, Any]) -> None:
     if impact is not None:
         evaluation = {**evaluation, "news_impact": impact}
     if send_push(push_text, receive_time, msg, evaluation):
+        _sent_dedupe_keys.add(dedupe_key)          # 更新内存
+        if news_id:
+            _sent_news_ids.add(news_id)            # 更新内存
         mark_sent_dedupe_key(dedupe_key)
         mark_sent_news_id(news_id)
         reasons = ";".join(evaluation.get("reasons") or [])
@@ -269,8 +276,11 @@ def request_stop(signum: int | None = None, frame: Any | None = None) -> None:
 
 
 def run() -> int:
-    global active_ws
+    global active_ws, _sent_dedupe_keys, _sent_news_ids
     ensure_dirs()
+    _sent_dedupe_keys = load_sent_dedupe_keys()   # 仍调用原函数，一次性读文件
+    _sent_news_ids = load_sent_news_ids()
+    print(f"[START] loaded dedup keys={len(_sent_dedupe_keys)} news_ids={len(_sent_news_ids)}", flush=True)
     if not config.JIN10_WS_URL:
         print("[ERROR] JIN10_WS_URL is missing in .env", flush=True)
         return 1

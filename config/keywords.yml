@@ -1,0 +1,526 @@
+# 金十新闻过滤器关键词配置
+# 最后更新：2026-12-11
+# 注意：美联储主席现为沃勒(Waller)，已替换鲍威尔
+
+quality_skip_terms:
+  - 金十VIP
+  - 开通VIP
+  - 会员专享
+  - 会员内容
+  - 付费内容
+  - 订阅后查看
+  - 点击查看
+  - 查看详情
+  - 下载金十
+  - 打开APP
+  - 立即开通
+  - 限时优惠
+  - 广告
+  - 推广
+  - 金十期货
+  - 研报
+  - Live分析
+  - 正在直播
+  - 点击阅读
+  - 点击进入直播间
+
+low_value_skip_terms:
+  - 金十数据整理：每日
+  - 金十数据整理：昨日今晨重要新闻汇总
+  - 金十数据整理：欧盘美盘重要新闻汇总
+  - 金十数据整理：中东局势跟踪
+  - 金十数据整理：周日重要消息汇总
+  - 金十数据整理：周末重要消息汇总
+  - 金十数据整理：每日债券市场要闻速递
+  - 金十数据整理：俄乌冲突最新24小时局势跟踪
+  - 每日美股市场要闻速递
+  - 每日债券市场要闻速递
+  - 今日重点关注的财经数据与事件
+  - 本周重要事件与数据预告
+  - 下周重要事件与数据预告
+  - 周日重要消息汇总
+  - 周末重要消息汇总
+  - 一周热榜精选
+  - 市场要闻速递
+  - 重要新闻汇总
+  - 过去24小时都忙了什么
+  - 欧洲央行管委
+
+score_groups:
+  crypto_direct:
+    points: 10
+    keywords:
+      - 比特币
+      - BTC
+      - 以太坊
+      - ETH
+      - 加密货币
+      - 稳定币
+      - 币安
+      - Binance
+      - Coinbase
+      - OKX
+      - 加密 ETF
+      - 加密ETF
+      - 比特币ETF
+      - 以太坊ETF
+      - SOL
+      - Solana
+      - XRP
+      - 瑞波币
+      - DOGE
+      - 狗狗币
+      - USDT
+      - USDC
+      - Tether
+      - Circle
+      - 灰度
+      - Grayscale
+      - 微策略
+      - MicroStrategy
+      - Mt.Gox
+      - 门头沟
+      - FTX
+      - 加密交易所
+      - 现货ETF
+      - 爆仓
+      - 多头
+      - 空头
+      - 链上
+  trump:
+    points: 6
+    keywords:
+      - 特朗普
+      - Trump
+      - 美国总统
+  middle_east_risk:
+    points: 7
+    keywords:
+      - 伊朗
+      - 美伊
+      - 以色列
+      - 霍尔木兹
+      - 中东
+      - 黎巴嫩
+      - 真主党
+      - 加沙
+      - 哈马斯
+      - 冲突
+      - 空袭
+      - 导弹
+      - 袭击
+      - 打击
+      - 火箭弹
+      - 无人机
+      - 军事行动
+      - 撤离
+      - 疏散令
+      - 战火
+      - 停火
+      - 核协议
+      - 制裁
+  us_macro:
+    points: 8
+    keywords:
+      - 美联储
+      - 沃勒      # 2026年接任，原为鲍威尔
+      - Waller   # 2026年接任，原为Powell
+      - 鲍威尔
+      - Powell
+      - 降息
+      - 加息
+      - 利率
+      - FOMC
+      - CPI
+      - PCE
+      - 非农
+      - 失业率
+      - 通胀
+      - 债务上限
+      - 政府停摆
+      - 美元指数
+      - 国债收益率
+      - 纳指期货
+  crypto_policy:
+    points: 8
+    keywords:
+      - 加密交易平台
+      - 虚拟资产
+      - 加密资产
+      - MiCA
+      - 挖矿
+      - 战略储备
+      - 现货ETF
+  market_proxy:
+    points: 5
+    keywords:
+      - 美债
+      - 国债收益率
+      - 美元指数
+      - 纳指
+      - 标普
+      - 美股期货
+      - 黄金
+      - 原油
+      - WTI
+      - 布伦特
+
+# 人物（随政府换届更新）
+key_persons:
+  fed_chair:
+    - 沃勒
+    - Waller
+    # - 鲍威尔  # 2026年离任
+  us_president:
+    - 特朗普
+    - Trump
+    - 美国总统
+
+us_macro_context_terms:
+  - 美国
+  - 美联储
+  - FOMC
+  - 沃勒    # 2026年接任
+  - Waller  # 2026年接任
+  - 鲍威尔
+  - Powell
+  - 美元
+  - 美债
+  - 纳指
+  - 标普
+  - 美股
+  - CME
+
+us_specific_macro_terms:
+  - 美联储
+  - 沃勒    # 2026年接任
+  - Waller  # 2026年接任
+  - 鲍威尔
+  - Powell
+  - FOMC
+  - 非农
+
+middle_east_context_terms:
+  - 战争
+  - 冲突
+  - 空袭
+  - 导弹
+  - 停火
+  - 核协议
+  - 制裁
+  - 袭击
+  - 封锁
+  - 霍尔木兹
+
+middle_east_core_terms:
+  - 伊朗
+  - 美伊
+  - 以色列
+  - 霍尔木兹
+
+middle_east_event_terms:
+  - 战争
+  - 冲突
+  - 空袭
+  - 导弹
+  - 停火
+  - 核协议
+  - 袭击
+  - 封锁
+
+middle_east_region_terms:
+  - 中东
+  - 黎巴嫩
+  - 真主党
+  - 哈马斯
+  - 加沙
+  - 胡塞
+  - 红海
+
+sanction_context_terms:
+  - 伊朗
+  - 美伊
+  - 以色列
+  - 中东
+  - 霍尔木兹
+  - 特朗普
+  - 美国总统
+  - 加密货币
+  - 稳定币
+  - 币安
+  - Binance
+  - Coinbase
+  - OKX
+
+foreign_macro_exclusion_terms:
+  - 欧洲央行
+  - 日本央行
+  - 英国央行
+  - 加拿大央行
+  - 澳洲联储
+  - 新西兰联储
+  - 瑞士央行
+  - 匈牙利央行
+  - 法国
+  - 德国
+  - 英国
+  - 日本
+  - 匈牙利
+
+foreign_macro_strict_exclusion_terms:
+  - 欧洲央行
+  - 日本央行
+  - 英国央行
+  - 加拿大央行
+  - 澳洲联储
+  - 新西兰联储
+  - 瑞士央行
+  - 瑞典央行
+  - 匈牙利央行
+  - 澳大利亚
+  - 欧元区
+  - 瑞典
+
+market_transmission_terms:
+  - 美联储
+  - 沃勒    # 2026年接任
+  - Waller  # 2026年接任
+  - 鲍威尔
+  - Powell
+  - FOMC
+  - 美国CPI
+  - 非农
+  - 美元
+  - 美债
+  - 国债收益率
+  - 美股
+  - 纳指
+  - 标普
+  - 黄金
+  - 原油
+  - 油价
+  - WTI
+  - 布伦特
+  - 霍尔木兹
+
+local_middle_east_report_terms:
+  - 黎巴嫩
+  - 黎以
+  - 真主党
+  - 加沙
+  - 哈马斯
+  - 以色列
+  - 以军
+  - 贝鲁特
+
+local_middle_east_event_terms:
+  - 袭击
+  - 打击
+  - 火箭弹
+  - 无人机
+  - 军事行动
+  - 撤离
+  - 疏散令
+  - 战火
+  - 冲突
+  - 停火
+
+# trump_market_or_policy_terms = market_transmission_terms + 以下追加项
+trump_market_or_policy_extra_terms:
+  - 关税
+  - 贸易
+  - 制裁
+  - 预算
+  - 债务
+  - 赤字
+  - 税改
+  - 加密
+  - 比特币
+  - 稳定币
+  - 伊朗
+  - 美伊
+  - 以色列
+  - 霍尔木兹
+
+trump_low_value_terms:
+  - 肯尼迪中心
+  - 北约
+  - 移民
+  - 庇护申请
+  - 证券欺诈
+  - 点赞视频
+  - 更名
+  - 表演艺术中心
+  - 纸币
+  - 新总理
+  - 做得很好
+
+trump_low_value_russia_terms:
+  - 俄罗斯
+  - 俄新社
+  - 俄方
+  - 克里姆林宫
+
+trump_low_value_contact_terms:
+  - 特使
+  - 女婿
+  - 库什纳
+  - 威特科夫
+  - 接触
+  - 会见
+  - 会晤
+  - 通话
+  - 将与
+
+commodity_commentary_source_terms:
+  - 世界黄金协会
+  - 黄金协会
+  - 分析师
+  - 机构
+  - 报告
+
+commodity_commentary_terms:
+  - 实物市场
+  - 黄金ETF
+  - 资金流入
+  - 资金流出
+  - 贴水
+  - 抛售迹象
+  - 疲弱表现
+  - 延续疲弱
+  - 或延续
+  - 可能来自
+  - 市场焦点
+  - 通胀预期
+  - 债券收益率走势
+
+housing_credit_terms:
+  - 抵押贷款
+  - 房贷
+  - 住房贷款
+  - 购房贷款
+  - 房价
+  - 房地产市场
+  - 新屋销售
+  - 成屋销售
+  - 房利美
+  - 房地美
+  - Freddie Mac
+  - Fannie Mae
+  - MBA30年期固定抵押贷款利率
+  - MBA 30年期固定抵押贷款利率
+
+housing_credit_source_terms:
+  - 房利美
+  - 房地美
+  - Redfin
+  - 全美地产经纪商协会
+  - 美国全国房地产经纪人协会
+
+housing_credit_direct_market_terms:
+  - 美联储
+  - 沃勒    # 2026年接任
+  - Waller  # 2026年接任
+  - 鲍威尔
+  - Powell
+  - FOMC
+  - CPI
+  - PCE
+  - 非农
+  - 失业率
+  - 美元
+  - 美债
+  - 国债收益率
+  - 纳指
+  - 标普
+  - 美股期货
+  - 黄金
+  - 原油
+  - WTI
+  - 布伦特
+  - 霍尔木兹
+
+company_specific_terms:
+  - 股份
+  - 公司
+  - 公告
+  - 互动平台
+  - 股价
+  - 涨停
+  - A股
+  - 港股
+  - IPO
+  - 财报
+  - 净利润
+  - 董事会
+  - 控股子公司
+  - 生产经营
+  - 采购合同
+  - 客户订单
+  - 业务营收
+
+company_specific_strong_terms:
+  - 股份
+  - 互动平台
+  - 股价
+  - 涨停
+  - A股
+  - 港股
+  - IPO
+  - 财报
+  - 净利润
+  - 董事会
+  - 控股子公司
+  - 生产经营
+  - 采购合同
+  - 客户订单
+  - 业务营收
+
+company_market_relevant_terms:
+  - 加密货币
+  - 稳定币
+  - 比特币
+  - BTC
+  - 以太坊
+  - ETH
+  - 黄金
+  - 美元
+  - 美债
+  - 国债收益率
+  - 美联储
+  - CPI
+  - PCE
+  - 非农
+  - 霍尔木兹
+  - 原油
+  - 油价
+
+fed_low_information_terms:
+  - 尚未发现
+  - 尚未看到
+  - 不知道
+  - 很难说
+  - 不确定性非常高
+  - 政策处于良好状态
+  - 已做好双向应对准备
+  - 当前提供前瞻指引可能会产生误导
+  - 拭目以待
+  - 没有评论
+  - 拒绝置评
+
+fed_strong_terms:
+  - 降息
+  - 加息
+  - 提高利率
+  - 下调利率
+  - 通胀
+  - 就业
+  - 劳动力市场
+  - PCE
+  - CPI
+  - 非农
+  - 点阵图
+  - 利率路径
+  - 国债收益率
+  - 美元
+  - 美债

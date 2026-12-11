@@ -1,0 +1,27 @@
+# 本地关键词覆盖（不入 git）
+# 复制为 keywords.local.yml 后生效（需 KeywordConfig 热加载支持）
+#
+# 示例：临时屏蔽某个分组
+# score_groups:
+#   middle_east_risk:
+#     points: 0
+#     keywords: []
+#
+# 示例：调低 trump 权重
+# score_groups:
+#   trump:
+#     points: 3
+#     keywords:
+#       - 特朗普
+#       - Trump
+#       - 美国总统
+#
+# 示例：追加新的低价值跳过词
+# low_value_skip_terms:
+#   - 某关键词
+#
+# 示例：临时更新美联储主席姓名
+# key_persons:
+#   fed_chair:
+#     - 新主席姓名
+#     - New Chair Name
