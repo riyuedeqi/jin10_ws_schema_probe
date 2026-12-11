@@ -9,7 +9,7 @@ Type=simple
 User=ubuntu
 Group=ubuntu
 WorkingDirectory=/home/ubuntu/jin10_ws_schema_probe
-ExecStart=/home/ubuntu/jin10_ws_schema_probe/.venv/bin/python /home/ubuntu/jin10_ws_schema_probe/telegram_channel_monitor.py
+ExecStart=/home/ubuntu/jin10_ws_schema_probe/.venv/bin/python /home/ubuntu/jin10_ws_schema_probe/bots/telegram_monitor.py
 Restart=always
 RestartSec=10
 Environment=PYTHONUNBUFFERED=1

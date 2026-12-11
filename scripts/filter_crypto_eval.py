@@ -14,7 +14,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from optimized_news_filter import evaluate_optimized_news  # noqa: E402
+from services.news_filter.pipeline import evaluate_optimized_news  # noqa: E402
 
 
 def flash(content: str) -> dict:

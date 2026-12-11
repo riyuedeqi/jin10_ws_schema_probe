@@ -5,8 +5,9 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from optimized_news_filter import build_dedupe_key, build_optimized_push_text, evaluate_optimized_news  # noqa: E402
-from news_impact_classifier import format_impact_for_push, normalize_impact_payload, parse_json_tolerant  # noqa: E402
+from services.news_filter.pipeline import evaluate_optimized_news, build_push_text  # noqa: E402
+from services.news_filter.rules import build_dedupe_key  # noqa: E402
+from services.news_impact import format_impact_for_push, _normalize_impact_payload as normalize_impact_payload, _parse_json_tolerant as parse_json_tolerant  # noqa: E402
 
 
 def flash(content: str) -> dict:
@@ -75,7 +76,7 @@ def main() -> int:
     html_eval = evaluate_optimized_news(html_msg)
     if "<" in html_eval["text"] or ">" in html_eval["text"]:
         raise AssertionError(f"html was not stripped from evaluation text: {html_eval}")
-    push_text = build_optimized_push_text(html_msg, "2026-05-30T00:00:00+08:00", html_eval)
+    push_text = build_push_text(html_msg, "2026-05-30T00:00:00+08:00", html_eval)
     if "<b>" in push_text or "</b>" in push_text:
         raise AssertionError(f"html was not stripped from push text: {push_text}")
 
